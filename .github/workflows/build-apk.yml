@@ -25,9 +25,17 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          # 代码用到了 Flutter 3.35 的 API（CardThemeData、
+          # DropdownButtonFormField.initialValue），3.24.5 会报 analyze 错，
+          # 所以这里用 3.35.7，与本地验证通过的版本一致。
+          flutter-version: '3.35.7'
           channel: stable
           cache: true
+
+      - name: Restore gradlew executable bit
+        # 网页上传会丢掉 android/gradlew 的可执行权限，CI 里补回来，
+        # 否则 flutter build apk 会报权限错。
+        run: chmod +x android/gradlew
 
       - name: Install dependencies
         run: flutter pub get
