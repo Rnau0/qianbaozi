@@ -1,0 +1,49 @@
+# 钱袋子 AI 记账管家 — 在 GitHub 的服务器上打出 debug APK
+# 用途：用户的电脑从 dl.google.com 下载 Android SDK 一直失败，
+# 改用 GitHub Actions 云端构建，电脑上不用装 Android SDK / Flutter SDK，
+# 只需要把本仓库推到 GitHub，构建产物从 Actions 页面下载即可。
+name: Build debug APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qianbaozi-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
