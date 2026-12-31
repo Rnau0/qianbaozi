@@ -182,7 +182,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Text(
                       S.t('month_total'),
-                      style: TextStyle(color: Colors.white70),
+                      style: const TextStyle(color: Colors.white70),
                     ),
                     Text(
                       '¥${_monthTotal.toStringAsFixed(2)}',
