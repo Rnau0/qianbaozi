@@ -14,6 +14,7 @@ class AppSettings {
   static const String _kBaseUrl = 'ai_base_url';
   static const String _kApiKey = 'ai_api_key';
   static const String _kModel = 'ai_model';
+  static const String _kLanguage = 'language';
 
   final SharedPreferences _prefs;
 
@@ -57,4 +58,8 @@ class AppSettings {
   Future<void> setAiModel(String v) => _prefs.setString(_kModel, v);
 
   bool get hasAiKey => aiApiKey.trim().isNotEmpty;
+
+  // ---- 界面语言（zh/th/vi/id，见 lib/i18n/strings.dart） ----
+  String get language => _prefs.getString(_kLanguage) ?? 'zh';
+  Future<void> setLanguage(String v) => _prefs.setString(_kLanguage, v);
 }

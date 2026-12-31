@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../config/settings.dart';
+import '../i18n/strings.dart';
+import '../services/update_service.dart';
 import '../services/notification_bridge.dart';
 import 'about_page.dart';
 
@@ -25,6 +27,11 @@ class _SettingsPageState extends State<SettingsPage> {
   late bool _dark;
   late bool _notifyAuto;
   bool _listenerEnabled = false;
+  String _version = '';
+  bool _checkingUpdate = false;
+  double? _downloadProgress;
+  UpdateInfo? _updateInfo;
+  String? _updateMessage;
 
   @override
   void initState() {
@@ -40,6 +47,50 @@ class _SettingsPageState extends State<SettingsPage> {
     _dark = s.darkMode;
     _notifyAuto = s.notificationAuto;
     _checkListener();
+    UpdateService.currentVersion().then((v) {
+      if (mounted) setState(() => _version = v);
+    });
+  }
+
+  Future<void> _checkUpdate() async {
+    setState(() {
+      _checkingUpdate = true;
+      _updateMessage = S.t('checking');
+      _updateInfo = null;
+    });
+    try {
+      final info = await UpdateService.check();
+      if (!mounted) return;
+      setState(() {
+        _updateInfo = info;
+        _updateMessage = info == null
+            ? S.t('up_to_date')
+            : S.t('new_version').fill({'v': info.tag});
+      });
+    } catch (_) {
+      if (mounted) setState(() => _updateMessage = S.t('update_failed'));
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
+  Future<void> _downloadAndInstall() async {
+    final info = _updateInfo;
+    if (info == null) return;
+    setState(() => _downloadProgress = 0);
+    try {
+      final path = await UpdateService.download(
+        info,
+        onProgress: (p) {
+          if (mounted) setState(() => _downloadProgress = p);
+        },
+      );
+      await UpdateService.install(path);
+    } catch (_) {
+      if (mounted) setState(() => _updateMessage = S.t('update_failed'));
+    } finally {
+      if (mounted) setState(() => _downloadProgress = null);
+    }
   }
 
   Future<void> _checkListener() async {
@@ -70,7 +121,7 @@ class _SettingsPageState extends State<SettingsPage> {
     widget.onThemeChanged?.call(_dark);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('设置已保存到本机。')),
+        SnackBar(content: Text(S.t('settings_saved'))),
       );
     }
   }
@@ -79,7 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('设置'),
+        title: Text(S.t('settings_title')),
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -92,32 +143,55 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('记账设置', style: Theme.of(context).textTheme.titleMedium),
+          DropdownButtonFormField<AppLang>(
+            initialValue: S.current.value,
+            decoration: InputDecoration(labelText: S.t('language')),
+            items: AppLang.values
+                .map((l) => DropdownMenuItem(
+                      value: l,
+                      child: Text(l.displayName),
+                    ))
+                .toList(),
+            onChanged: (v) {
+              if (v == null) return;
+              S.current.value = v;
+              widget.settings.setLanguage(v.code);
+              setState(() {});
+            },
+          ),
+          const SizedBox(height: 16),
+          Text(S.t('record_settings'),
+              style: Theme.of(context).textTheme.titleMedium),
           TextField(
             controller: _budgetCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '每月预算（元）'),
+            decoration: InputDecoration(labelText: S.t('monthly_budget')),
           ),
           DropdownButtonFormField<String>(
             initialValue: _sort,
-            decoration: const InputDecoration(labelText: '默认排序'),
-            items: const [
-              DropdownMenuItem(value: 'date_desc', child: Text('最新在前')),
-              DropdownMenuItem(value: 'date_asc', child: Text('最早在前')),
-              DropdownMenuItem(value: 'amount_desc', child: Text('金额从高到低')),
-              DropdownMenuItem(value: 'amount_asc', child: Text('金额从低到高')),
+            decoration: InputDecoration(labelText: S.t('default_sort')),
+            items: [
+              DropdownMenuItem(
+                  value: 'date_desc', child: Text(S.t('sort_date_desc'))),
+              DropdownMenuItem(
+                  value: 'date_asc', child: Text(S.t('sort_date_asc'))),
+              DropdownMenuItem(
+                  value: 'amount_desc',
+                  child: Text(S.t('sort_amount_desc'))),
+              DropdownMenuItem(
+                  value: 'amount_asc', child: Text(S.t('sort_amount_asc'))),
             ],
             onChanged: (v) {
               if (v != null) setState(() => _sort = v);
             },
           ),
           SwitchListTile(
-            title: const Text('深色模式'),
+            title: Text(S.t('dark_mode')),
             value: _dark,
             onChanged: (v) => setState(() => _dark = v),
           ),
           const Divider(),
-          Text('通知自动记账（可选 / 加分项）',
+          Text(S.t('notify_section'),
               style: Theme.of(context).textTheme.titleMedium),
           const Text(
             '打开后，App 会监听微信 / 支付宝的支付通知，在本机解析出金额和商家，'
@@ -125,25 +199,25 @@ class _SettingsPageState extends State<SettingsPage> {
             '通知格式一变就可能解析失败或漏记，所以它只是辅助，不能替代账单导入。',
           ),
           SwitchListTile(
-            title: const Text('开启通知自动记账'),
+            title: Text(S.t('notify_enable')),
             value: _notifyAuto,
             onChanged: (v) => setState(() => _notifyAuto = v),
           ),
           ListTile(
-            title: Text(
-              '系统通知读取权限：${_listenerEnabled ? '已授权' : '未授权'}',
-            ),
+            title: Text(S.t('notify_perm').fill({
+              'state': _listenerEnabled ? S.t('granted') : S.t('not_granted')
+            })),
             trailing: FilledButton(
               onPressed: () async {
                 await NotificationBridge.openListenerSettings();
                 await Future.delayed(const Duration(seconds: 1));
                 _checkListener();
               },
-              child: const Text('去授权'),
+              child: Text(S.t('go_grant')),
             ),
           ),
           ListTile(
-            title: const Text('立即同步一次通知'),
+            title: Text(S.t('sync_once')),
             trailing: FilledButton(
               onPressed: () async {
                 final n = await NotificationBridge.syncPendingPayments();
@@ -153,11 +227,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   );
                 }
               },
-              child: const Text('同步'),
+              child: Text(S.t('sync')),
             ),
           ),
           const Divider(),
-          Text('AI 设置（直连大模型）',
+          Text(S.t('ai_settings'),
               style: Theme.of(context).textTheme.titleMedium),
           const Text(
             '手机直接调用大模型接口，不经过自己的服务器。Key 只存在本机。'
@@ -167,7 +241,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           TextField(
             controller: _baseUrlCtrl,
-            decoration: const InputDecoration(labelText: '接口地址'),
+            decoration: InputDecoration(labelText: S.t('base_url')),
           ),
           TextField(
             controller: _keyCtrl,
@@ -176,10 +250,41 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           TextField(
             controller: _modelCtrl,
-            decoration: const InputDecoration(labelText: '模型 ID'),
+            decoration: InputDecoration(labelText: S.t('model_id')),
+          ),
+          const Divider(),
+          Text(S.t('update_section'),
+              style: Theme.of(context).textTheme.titleMedium),
+          ListTile(
+            title: Text(S.t('current_version').fill({'v': _version})),
+            trailing: FilledButton(
+              onPressed: _checkingUpdate ? null : _checkUpdate,
+              child: Text(S.t('check_update')),
+            ),
+          ),
+          if (_updateMessage != null) Text(_updateMessage!),
+          if (_downloadProgress != null) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: _downloadProgress),
+            Text(S.t('downloading')
+                .fill({'pct': (_downloadProgress! * 100).toStringAsFixed(0)})),
+          ],
+          if (_updateInfo != null && _downloadProgress == null) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _downloadAndInstall,
+              icon: const Icon(Icons.system_update),
+              label: Text(S.t('download_install')),
+            ),
+            Text(S.t('update_note'),
+                style: const TextStyle(color: Colors.grey)),
+          ],
+          TextButton(
+            onPressed: () => UpdateService.openReleasePage(),
+            child: Text(S.t('open_release')),
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _save, child: const Text('保存设置')),
+          FilledButton(onPressed: _save, child: Text(S.t('save_settings'))),
         ],
       ),
     );

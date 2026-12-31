@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../config/settings.dart';
+import '../i18n/strings.dart';
 import '../db/expense_db.dart';
 import '../models/expense.dart';
 import '../services/json_storage.dart';
@@ -148,7 +149,7 @@ class _HomePageState extends State<HomePage> {
     final visible = _visible;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('钱袋子 AI记账管家'),
+        title: Text(S.t('app_title')),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -179,8 +180,8 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '本月总支出',
+                    Text(
+                      S.t('month_total'),
                       style: TextStyle(color: Colors.white70),
                     ),
                     Text(
@@ -199,7 +200,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '月预算 ¥${budget.toStringAsFixed(0)} · 已用 ${(ratio * 100).toStringAsFixed(0)}%',
+                      S.t('budget_used').fill({'budget': budget.toStringAsFixed(0), 'pct': (ratio * 100).toStringAsFixed(0)}),
                       style: const TextStyle(color: Colors.white),
                     ),
                   ],
@@ -225,7 +226,7 @@ class _HomePageState extends State<HomePage> {
                     _load();
                   },
                   icon: const Icon(Icons.edit),
-                  label: const Text('记一笔'),
+                  label: Text(S.t('add_one')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -238,17 +239,17 @@ class _HomePageState extends State<HomePage> {
                     _load();
                   },
                   icon: const Icon(Icons.upload_file),
-                  label: const Text('导入账单'),
+                  label: Text(S.t('import_bill')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _exportJson,
                   icon: const Icon(Icons.download),
-                  label: const Text('导出 JSON'),
+                  label: Text(S.t('export_json')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _syncNotifications,
                   icon: const Icon(Icons.notifications_active),
-                  label: const Text('同步通知'),
+                  label: Text(S.t('sync_notify')),
                 ),
               ],
             ),
@@ -256,10 +257,10 @@ class _HomePageState extends State<HomePage> {
             if (_pending.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
-                '待确认（通知自动记账）${_pending.length} 笔',
+                S.t('pending_title').fill({'n': _pending.length}),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const Text('金额和商家由通知解析而来，请确认无误后再入库；错了可删除。'),
+              Text(S.t('pending_hint')),
               ..._pending.map(
                 (e) => Card(
                   color: Colors.orange.shade50,
@@ -288,9 +289,9 @@ class _HomePageState extends State<HomePage> {
             ],
             const SizedBox(height: 16),
             TextField(
-              decoration: const InputDecoration(
-                hintText: '搜索商家 / 备注…',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: S.t('search_hint'),
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => _query = v),
             ),
@@ -300,7 +301,7 @@ class _HomePageState extends State<HomePage> {
               child: Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('全部'),
+                    label: Text(S.t('all')),
                     selected: _filter == null,
                     onSelected: (_) => setState(() => _filter = null),
                   ),
@@ -308,7 +309,7 @@ class _HomePageState extends State<HomePage> {
                     (c) => Padding(
                       padding: const EdgeInsets.only(left: 6),
                       child: ChoiceChip(
-                        label: Text(c.label),
+                        label: Text(S.category(c)),
                         selected: _filter == c,
                         onSelected: (_) =>
                             setState(() => _filter = _filter == c ? null : c),
@@ -318,22 +319,22 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 12),
                   DropdownButton<String>(
                     value: _sort,
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                         value: 'date_desc',
-                        child: Text('最新在前'),
+                        child: Text(S.t('sort_date_desc')),
                       ),
                       DropdownMenuItem(
                         value: 'date_asc',
-                        child: Text('最早在前'),
+                        child: Text(S.t('sort_date_asc')),
                       ),
                       DropdownMenuItem(
                         value: 'amount_desc',
-                        child: Text('金额从高到低'),
+                        child: Text(S.t('sort_amount_desc')),
                       ),
                       DropdownMenuItem(
                         value: 'amount_asc',
-                        child: Text('金额从低到高'),
+                        child: Text(S.t('sort_amount_asc')),
                       ),
                     ],
                     onChanged: (v) {
@@ -347,10 +348,10 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 8),
             if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Text(
-                  '还没有支出。点“记一笔”记第一笔，或点“导入账单”导入微信 / 支付宝账单（示例文件在导入页里有）。',
+                  S.t('empty_hint'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -360,13 +361,13 @@ class _HomePageState extends State<HomePage> {
                   leading: CircleAvatar(
                     backgroundColor: Color(e.category.colorValue),
                     child: Text(
-                      e.category.label[0],
+                      S.category(e.category)[0],
                       style: const TextStyle(color: Colors.white),
                     ),
                   ),
-                  title: Text(e.merchant.isEmpty ? e.category.label : e.merchant),
+                  title: Text(e.merchant.isEmpty ? S.category(e.category) : e.merchant),
                   subtitle: Text(
-                    '${e.category.label} · ${DateFormat('MM-dd HH:mm').format(e.date)}'
+                    '${S.category(e.category)} · ${DateFormat('MM-dd HH:mm').format(e.date)}'
                     '${e.note.isEmpty ? '' : ' · ${e.note}'}',
                   ),
                   trailing: Text(
@@ -389,11 +390,9 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              '账单导入与通知记账说明：微信 / 支付宝没有官方直连接口，本 App 不爬账号；'
-              '导入用的是你自己导出的账单文件，通知记账只在本机解析支付通知，'
-              '两者都不上传数据。详见设置页与 README。',
-              style: TextStyle(color: Colors.grey),
+            Text(
+              S.t('home_note'),
+              style: const TextStyle(color: Colors.grey),
             ),
           ],
         ),

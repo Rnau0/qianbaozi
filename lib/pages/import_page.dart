@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../config/settings.dart';
 import '../db/expense_db.dart';
+import '../i18n/strings.dart';
 import '../models/expense.dart';
 import '../services/bill_import.dart';
 
@@ -85,7 +86,7 @@ class _ImportPageState extends State<ImportPage> {
   Widget build(BuildContext context) {
     final total = _parsed.fold<double>(0, (s, e) => s + e.amount);
     return Scaffold(
-      appBar: AppBar(title: const Text('导入账单')),
+      appBar: AppBar(title: Text(S.t('import_title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -103,7 +104,7 @@ class _ImportPageState extends State<ImportPage> {
               FilledButton.icon(
                 onPressed: _busy ? null : _pickFile,
                 icon: const Icon(Icons.upload_file),
-                label: const Text('选择账单 CSV'),
+                label: Text(S.t('pick_csv')),
               ),
               OutlinedButton(
                 onPressed: _busy
@@ -112,7 +113,7 @@ class _ImportPageState extends State<ImportPage> {
                           'assets/sample_bills/wechat_sample.csv',
                           '微信示例账单',
                         ),
-                child: const Text('试用微信示例'),
+                child: Text(S.t('try_wechat_sample')),
               ),
               OutlinedButton(
                 onPressed: _busy
@@ -121,7 +122,7 @@ class _ImportPageState extends State<ImportPage> {
                           'assets/sample_bills/alipay_sample.csv',
                           '支付宝示例账单',
                         ),
-                child: const Text('试用支付宝示例'),
+                child: Text(S.t('try_alipay_sample')),
               ),
             ],
           ),
@@ -148,7 +149,7 @@ class _ImportPageState extends State<ImportPage> {
                         .map(
                           (c) => DropdownMenuItem(
                             value: c,
-                            child: Text(c.label),
+                            child: Text(S.category(c)),
                           ),
                         )
                         .toList(),
@@ -166,7 +167,7 @@ class _ImportPageState extends State<ImportPage> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _parsed.isEmpty ? null : _confirmImport,
-              child: Text('确认导入 ${_parsed.length} 笔'),
+              child: Text(S.t('confirm_import').fill({'n': _parsed.length})),
             ),
           ],
         ],

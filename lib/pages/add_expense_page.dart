@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../api/chat_client.dart';
 import '../config/settings.dart';
 import '../db/expense_db.dart';
+import '../i18n/strings.dart';
 import '../models/expense.dart';
 
 /// 记一笔 / 编辑支出。表单校验：金额必须 > 0，商家不能为空。
@@ -164,7 +165,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     return Scaffold(
-      appBar: AppBar(title: Text(isEdit ? '编辑支出' : '记一笔')),
+      appBar: AppBar(title: Text(isEdit ? S.t('edit_expense') : S.t('add_one'))),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -175,30 +176,30 @@ class _AddExpensePageState extends State<AddExpensePage> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: '支出金额（元）',
+              decoration: InputDecoration(
+                labelText: S.t('amount_label'),
                 prefixText: '¥ ',
               ),
               validator: (v) {
                 final d = double.tryParse((v ?? '').trim());
-                if (d == null || d <= 0) return '请输入大于 0 的金额';
+                if (d == null || d <= 0) return S.t('amount_error');
                 return null;
               },
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _merchantCtrl,
-              decoration: const InputDecoration(labelText: '商家 / 对方'),
+              decoration: InputDecoration(labelText: S.t('merchant_label')),
               validator: (v) =>
-                  (v ?? '').trim().isEmpty ? '商家不能为空' : null,
+                  (v ?? '').trim().isEmpty ? S.t('merchant_error') : null,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<ExpenseCategory>(
               initialValue: _category,
-              decoration: const InputDecoration(labelText: '分类'),
+              decoration: InputDecoration(labelText: S.t('category_label')),
               items: ExpenseCategory.values
                   .map(
-                    (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+                    (c) => DropdownMenuItem(value: c, child: Text(S.category(c))),
                   )
                   .toList(),
               onChanged: (v) {
@@ -207,27 +208,27 @@ class _AddExpensePageState extends State<AddExpensePage> {
             ),
             const SizedBox(height: 12),
             ListTile(
-              title: Text('日期：${DateFormat('yyyy-MM-dd').format(_date)}'),
+              title: Text('${S.t('date_label')}：${DateFormat('yyyy-MM-dd').format(_date)}'),
               trailing: const Icon(Icons.calendar_today),
               onTap: _pickDate,
             ),
             TextFormField(
               controller: _noteCtrl,
-              decoration: const InputDecoration(
-                labelText: '备注（选填）',
-                hintText: '例如：学校食堂午饭',
+              decoration: InputDecoration(
+                labelText: S.t('note_label'),
+                hintText: S.t('note_hint'),
               ),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _ocrBusy ? null : _ocrReceipt,
               icon: const Icon(Icons.camera_alt),
-              label: Text(_ocrBusy ? '识别中…' : '拍票识别（AI 自动填表）'),
+              label: Text(_ocrBusy ? S.t('ocr_busy') : S.t('ocr_button')),
             ),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _save,
-              child: Text(isEdit ? '保存修改' : '保存记账'),
+              child: Text(isEdit ? S.t('save_edit') : S.t('save_record')),
             ),
             if (isEdit) ...[
               const SizedBox(height: 12),
@@ -236,7 +237,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
                 ),
-                child: const Text('删除这笔支出'),
+                child: Text(S.t('delete_expense')),
               ),
             ],
             const SizedBox(height: 16),

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- App 内更新下载的 APK 放在外部文件目录，经 FileProvider 给系统安装器 -->
+    <external-files-path name="updates" path="." />
+    <files-path name="internal" path="." />
+</paths>

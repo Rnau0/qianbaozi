@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../config/settings.dart';
 import '../db/expense_db.dart';
+import '../i18n/strings.dart';
 import '../models/expense.dart';
 import '../services/ai_service.dart';
 
@@ -79,21 +80,18 @@ class _AiReportPageState extends State<AiReportPage> {
   Widget build(BuildContext context) {
     final r = _latest;
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 月报')),
+      appBar: AppBar(title: Text(S.t('ai_title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            widget.settings.hasAiKey
-                ? '已配置大模型 Key，将调用模型生成报告。'
-                : '未配置大模型 Key：生成的是本地示例报告（用本月真实数据算的，'
-                    '但不是 AI 写的），请到设置页填入 Key 后再生成真正的 AI 月报。',
+            widget.settings.hasAiKey ? S.t('ai_has_key') : S.t('ai_no_key'),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _busy ? null : _generate,
             icon: const Icon(Icons.auto_awesome),
-            label: Text(_busy ? '生成中…' : '生成本月报告'),
+            label: Text(_busy ? S.t('ai_generating') : S.t('ai_generate')),
           ),
           if (r != null) ...[
             const SizedBox(height: 16),
@@ -106,13 +104,13 @@ class _AiReportPageState extends State<AiReportPage> {
                     Row(
                       children: [
                         Text(
-                          '${r.month} 月报',
+                          S.t('ai_report_title').fill({'month': r.month}),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(width: 8),
                         Chip(
                           label: Text(
-                            r.isAiGenerated ? 'AI 生成' : '本地示例',
+                            r.isAiGenerated ? S.t('ai_generated') : S.t('ai_local'),
                           ),
                         ),
                       ],
@@ -127,7 +125,7 @@ class _AiReportPageState extends State<AiReportPage> {
                     Text(r.summary),
                     const SizedBox(height: 12),
                     Text(
-                      '省钱建议',
+                      S.t('ai_tips'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     ...r.tips.map((t) => ListTile(
@@ -142,7 +140,7 @@ class _AiReportPageState extends State<AiReportPage> {
           ],
           if (_history.length > 1) ...[
             const SizedBox(height: 16),
-            Text('历史报告', style: Theme.of(context).textTheme.titleMedium),
+            Text(S.t('ai_history'), style: Theme.of(context).textTheme.titleMedium),
             ..._history.skip(1).map(
                   (h) => ListTile(
                     title: Text('${h.month} · ${h.isAiGenerated ? 'AI' : '本地示例'}'),

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../config/settings.dart';
 import '../db/expense_db.dart';
+import '../i18n/strings.dart';
 import '../models/expense.dart';
 
 /// 统计页：分类占比环形图 + 最近 7 天柱状图 + 月预算进度。
@@ -66,7 +67,7 @@ class _StatsPageState extends State<StatsPage> {
     final maxDaily = daily.fold<double>(0, (m, v) => v > m ? v : m);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('统计分析')),
+      appBar: AppBar(title: Text(S.t('stats_title'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -79,14 +80,19 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${now.year}年${now.month}月总支出 ¥${total.toStringAsFixed(2)}',
+                      S.t('stats_month_total').fill({'year': now.year, 'month': now.month, 'total': total.toStringAsFixed(2)}),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     LinearProgressIndicator(value: ratio),
                     Text(
-                      '月预算 ¥${budget.toStringAsFixed(0)} · 已用 ${(ratio * 100).toStringAsFixed(0)}% · '
-                      '剩余 ¥${(budget - total).clamp(0, double.infinity).toStringAsFixed(2)}',
+                      S.t('stats_budget').fill({
+                        'budget': budget.toStringAsFixed(0),
+                        'pct': (ratio * 100).toStringAsFixed(0),
+                        'left': (budget - total)
+                            .clamp(0, double.infinity)
+                            .toStringAsFixed(2),
+                      }),
                     ),
                   ],
                 ),
@@ -100,13 +106,13 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '分类占比',
+                      S.t('cat_share'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     SizedBox(
                       height: 220,
                       child: byCat.isEmpty
-                          ? const Center(child: Text('本月暂无支出'))
+                          ? Center(child: Text(S.t('no_expense_month')))
                           : PieChart(
                               PieChartData(
                                 sections: byCat.entries.map((e) {
@@ -116,7 +122,7 @@ class _StatsPageState extends State<StatsPage> {
                                   return PieChartSectionData(
                                     value: e.value,
                                     title:
-                                        '${e.key.label}\n${pct.toStringAsFixed(0)}%',
+                                        '${S.category(e.key)}\n${pct.toStringAsFixed(0)}%',
                                     color: Color(e.key.colorValue),
                                     radius: 64,
                                     titleStyle: const TextStyle(
@@ -130,7 +136,7 @@ class _StatsPageState extends State<StatsPage> {
                     ),
                     ...byCat.entries.map(
                       (e) => Text(
-                        '${e.key.label}：¥${e.value.toStringAsFixed(2)}',
+                        '${S.category(e.key)}：¥${e.value.toStringAsFixed(2)}',
                       ),
                     ),
                   ],
@@ -145,7 +151,7 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '最近 7 天支出',
+                      S.t('last7'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     SizedBox(

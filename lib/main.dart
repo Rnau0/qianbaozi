@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'config/settings.dart';
+import 'i18n/strings.dart';
 import 'pages/ai_report_page.dart';
 import 'pages/add_expense_page.dart';
 import 'pages/home_page.dart';
@@ -11,6 +12,7 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = await AppSettings.load();
+  S.current.value = AppLang.fromCode(settings.language);
   runApp(QianbaoziApp(settings: settings));
 }
 
@@ -38,8 +40,11 @@ class _QianbaoziAppState extends State<QianbaoziApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '钱袋子 AI记账管家',
+    // 监听语言变化：切换后整棵界面树重建，文案立即生效。
+    return ValueListenableBuilder<AppLang>(
+      valueListenable: S.current,
+      builder: (context, lang, _) => MaterialApp(
+      title: S.t('app_title'),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
@@ -55,6 +60,7 @@ class _QianbaoziAppState extends State<QianbaoziApp> {
                 setState(() {});
               },
             ),
+      ),
     );
   }
 }
@@ -106,14 +112,17 @@ class _MainShellState extends State<MainShell> {
           _index = i;
           if (i == 0) _refresh++;
         }),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: '首页'),
-          BottomNavigationBarItem(icon: Icon(Icons.edit), label: '记账'),
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.bar_chart),
-            label: '统计',
+              icon: const Icon(Icons.home), label: S.t('tab_home')),
+          BottomNavigationBarItem(
+              icon: const Icon(Icons.edit), label: S.t('tab_record')),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.bar_chart),
+            label: S.t('tab_stats'),
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'AI'),
+          BottomNavigationBarItem(
+              icon: const Icon(Icons.auto_awesome), label: S.t('tab_ai')),
         ],
       ),
     );
