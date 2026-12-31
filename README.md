@@ -1,9 +1,22 @@
 # 钱袋子 AI记账管家
 
-《软件开发综合实践》（2026秋）期末大作业。Flutter 记账 App：手动记账、微信 / 支付宝账单导入、通知自动记账、票据识别、AI 月报、统计图表。
+## 简介
 
-设计稿：`../your_files/media-generation-ai-expense-manager-design-0-39113fb0-fe7f-44e4-ace4-014809f62189.webp`
-（四屏：首页 / 添加支出 / 统计分析 / AI 月报，青色 + 橙色 Material 3）
+《移动应用软件开发实训》（2026秋）期末大作业（个人）。一个替自己做的 Flutter 记账 App：每天微信/支付宝花了多少说不清，就让它帮你记——手动记账、微信 / 支付宝账单导入、通知自动记账、票据识别、AI 月报、统计图表。账只存在手机本地，不交账号密码。
+
+## 界面预览
+
+![界面预览：首页 / 添加支出 / 统计分析 / AI 月报](docs/preview.png)
+
+四屏：首页 / 添加支出 / 统计分析 / AI 月报，青色 + 橙色 Material 3，与手绘设计稿一致。
+
+## 下载安装
+
+扫码打开 Release 页面，下载 APK 安装（Android，需允许「安装未知来源应用」）：
+
+![扫码下载](docs/download-qr.png)
+
+也可以直接打开：https://github.com/Rnau0/qianbaozi/releases
 
 ## 功能
 
@@ -170,3 +183,11 @@ test/                          expense_test.dart、bill_import_test.dart
 - [ ] 无 Key 时 AI 月报显示“本地示例”；填 Key 后生成真正的 AI 月报并入库
 - [ ] 真机上打开通知授权，微信/支付宝支付后首页出现待确认卡片，确认后入库
 - [ ] 拍一张小票截图，AI 识别后自动填表（需图片模型）
+
+## 开发
+
+Flutter 3.35 / Dart 3.5+。`flutter pub get` 后 `flutter analyze`、`flutter test` 均通过；`flutter build apk --debug` 出包，或推送到 GitHub 由 Actions 自动构建并发布到 Release（见 `.github/workflows/build-apk.yml`）。
+
+## 隐私
+
+账单、设置与 API Key 全部只存在手机本地，不上传自有服务器；账单导入只解析用户自己从微信/支付宝导出的 CSV 文件，不索取账号密码；通知自动记账在本机解析、默认关闭，通知内容不上传。真机运行照片只放在课程报告里，不在本仓库。

@@ -9,6 +9,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -55,3 +58,12 @@ jobs:
           name: qianbaozi-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
+
+      - name: Publish Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 钱袋子 AI记账管家 v1.0.${{ github.run_number }}
+          body: |
+            《移动应用软件开发实训》期末大作业。下载 app-debug.apk 安装到 Android 手机即可（需允许安装未知来源应用）。
+          files: build/app/outputs/flutter-apk/app-debug.apk
